@@ -134,41 +134,41 @@ export class ExerciseCounter {
             return;
         }
 
+        // Logic: Distance between Elbow and Knee
+        const distElbowKnee = Math.hypot(e.x - k.x, e.y - k.y);
         const angleEHK = this.calculateAngle(e, h, k);
         const torsoLen = Math.hypot(s.x - h.x, s.y - h.y) || 1;
+
+        // Normalize by torso length
+        const ekRatio = distElbowKnee / torsoLen;
+
+        // Reset Logic (Shoulder low relative to hip)
         const dy = Math.abs(s.y - h.y);
         const flatRatio = dy / torsoLen;
 
-        const UP_ANGLE = 50;
-        const DOWN_RATIO = 0.6;
+        // Thresholds
+        const TOUCH_RATIO_STRICT = 0.20; // Very close
+        const TOUCH_RATIO_LOOSE = 0.30;  // Close but rely on angle
+        const ANGLE_THRES = 65;
+        const DOWN_RATIO = 0.5;
 
-        const isUp = angleEHK < UP_ANGLE;
+        this.debugText = `E-K:${ekRatio.toFixed(2)} | Ang:${Math.round(angleEHK)} | Flat:${flatRatio.toFixed(2)}`;
+
+        // Hybrid Trigger: Either very close OR close+curled
+        const isUp = (ekRatio < TOUCH_RATIO_STRICT) || (ekRatio < TOUCH_RATIO_LOOSE && angleEHK < ANGLE_THRES);
         const isDown = flatRatio < DOWN_RATIO;
-
-        if (angleEHK < this.minAngleEHK) {
-            this.minAngleEHK = angleEHK;
-        }
-
-        this.debugText = `Ang:${Math.round(angleEHK)} | Flat:${flatRatio.toFixed(2)}`;
 
         if (isDown) {
             if (this.state === 1) {
                 this.state = 0;
                 this.feedback = "Down (Reset)";
-                this.minAngleEHK = 180;
-            } else { // Already Down logic
-                if (this.minAngleEHK < 80 && this.minAngleEHK > UP_ANGLE) {
-                    this.feedback = `No Count: Best ${Math.round(this.minAngleEHK)}°`;
-                } else {
-                    this.feedback = "Ready";
-                }
-                this.minAngleEHK = 180;
+            } else {
+                this.feedback = "Ready";
             }
-        }
-        else if (isUp) {
+        } else if (isUp) {
             if (this.state === 0) {
                 // Debounce
-                if (timestamp - this.lastCountTime > 0.4) {
+                if (timestamp - this.lastCountTime > 1.0) {
                     this.state = 1;
                     this.count++;
                     this.lastCountTime = timestamp;

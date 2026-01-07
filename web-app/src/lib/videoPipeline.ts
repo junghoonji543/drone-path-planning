@@ -43,8 +43,13 @@ export class VideoPipeline {
 
         // Wait for metadata
         await new Promise<void>((resolve) => {
+            if (this.video.readyState >= 1) resolve();
             this.video.onloadedmetadata = () => resolve();
         });
+
+        // Sync canvas to video
+        this.canvas.width = this.video.videoWidth;
+        this.canvas.height = this.video.videoHeight;
 
         // 1. Analyze
         await this.runAnalysis();
@@ -183,6 +188,7 @@ export class VideoPipeline {
         this.ctx.beginPath();
         this.ctx.roundRect(20, 20, 250, 100, 16);
         this.ctx.fill();
+        // @ts-ignore
         this.ctx.backdropFilter = 'blur(10px)'; // Not supported in 2d context directly usually, but good intent
 
         this.ctx.fillStyle = '#4ade80'; // Neon Green

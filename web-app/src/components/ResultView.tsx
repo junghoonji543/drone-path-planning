@@ -16,7 +16,6 @@ export function ResultView() {
                     src={resultUrl}
                     controls
                     autoPlay
-                    loop
                     style={{
                         borderRadius: 12,
                         display: 'block',
